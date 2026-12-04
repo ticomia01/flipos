@@ -38,7 +38,7 @@ Fases seguintes (planos separados, um por subsistema, escritos ao fim desta): 1a
 ## File Structure
 
 ```
-package.json, pnpm-lock.yaml, tsconfig.json, next.config.ts, vitest.config.ts, playwright.config.ts, .env.example
+package.json, pnpm-lock.yaml, tsconfig.json, next.config.ts, vitest.config.mts, playwright.config.ts, .env.example
 src/app/layout.tsx              fonte, tema, grão
 src/app/globals.css             importa tokens + tailwind
 src/app/(auth)/entrar/page.tsx  login Google + link mágico
@@ -81,7 +81,7 @@ docs/specs/plano-comercial.md
 ### Task 1: Esqueleto do projeto
 
 **Files:**
-- Create: `package.json`, `tsconfig.json`, `next.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `.env.example`, `.gitignore`, `src/app/layout.tsx`, `src/app/page.tsx`, `tests/smoke.test.ts`, `README.md`
+- Create: `package.json`, `tsconfig.json`, `next.config.ts`, `vitest.config.mts`, `playwright.config.ts`, `.env.example`, `.gitignore`, `src/app/layout.tsx`, `src/app/page.tsx`, `tests/smoke.test.ts`, `README.md`
 
 **Interfaces:**
 - Produces: scripts `pnpm dev`, `pnpm build`, `pnpm test` (vitest run), `pnpm test:e2e` (playwright), `pnpm typecheck` (tsc --noEmit), `pnpm lint`. Alias `@/*` → `src/*`.
@@ -220,7 +220,7 @@ expect(irPF(6_000_000)).toBeCloseTo(5e6*.15 + 1e6*.175)
 ### Task 8: Teste de ouro contra o v9
 
 **Files:**
-- Create: `tests/golden/v9-harness.ts`, `tests/golden/fixtures/apto402.json`, `tests/golden/fixtures/leilao-judicial-sp.json`, `tests/golden/fixtures/casa-pj.json`, `tests/golden/fixtures/quick-cases.json`, `tests/golden/golden.test.ts`, `scripts/copy-v9.sh`
+- Create: `tests/golden/v9-harness.ts`, `tests/golden/golden.test.ts` (fixtures montadas em memória com o `newProject` do próprio v9 e clonadas para os dois motores), `scripts/copy-v9.sh`
 - Copy: `vendor/v9/1-core.js`, `vendor/v9/2-engine.js`, `vendor/v9/7-calc.js` (cópia fiel, para o teste não depender de `/mnt/project-files`)
 
 **Interfaces:**
@@ -228,7 +228,7 @@ expect(irPF(6_000_000)).toBeCloseTo(5e6*.15 + 1e6*.175)
 - Produces: `runV9(fixture: {org, project, today}): {pc, viab, mao, breakEven}` e `runV9Quick(input: QuickInput, orgParams): QuickResult` — carregam os três arquivos do v9 num `vm.createContext` com stubs (`document`, `localStorage`, `S.orgs[orgId] = org`, `today = () => fixture.today`, `me = {id:"t"}`).
 
 - [ ] **Step 1:** Fixtures: gerar os projetos com `newProject` do próprio v9 dentro do harness (Apto 402: apartamento DF 8 cômodos, preço 520 mil, venda 820 mil; leilão judicial SP com valor venal; casa PJ com 2 sócios, cotação, pedido aprovado e nota parcelada) e salvar o JSON.
-- [ ] **Step 2: Teste** — para cada fixture, todo campo numérico de `projectCalc` (`orc, com, paid, prev, contRes, obra`), de `viab` (`acq, itbi, cart, hold, gross, irpf, taxPJ, net, roi, roiA, margin, irrA`) e `mao`, `breakEven` bate com o v9 com `toBeCloseTo(v9, 2)`. Para `quick-cases.json` (20 combinações de objetivo × modalidade × PF/PJ × UF), todos os campos batem, **exceto** `tax` em PJ quando os parâmetros fiscais da conta diferem do padrão (caso declarado em Global Constraints).
+- [ ] **Step 2: Teste** — para cada fixture, todo campo numérico de `projectCalc` (`orc, com, paid, prev, contRes, obra`), de `viab` (`acq, itbi, cart, hold, gross, irpf, taxPJ, net, roi, roiA, margin, irrA`) e `mao`, `breakEven` bate com o v9 com `toBeCloseTo(v9, 2)`. Para as 48 combinações da calculadora (antes: 20 de objetivo × modalidade × PF/PJ × UF), todos os campos batem, **exceto** `tax` em PJ quando os parâmetros fiscais da conta diferem do padrão (caso declarado em Global Constraints).
 - [ ] **Step 3:** Rodar `pnpm test golden`. Esperado: PASS. Se algo divergir, corrigir o TypeScript, não o fixture.
 - [ ] **Step 4:** Commit `test(engine): ouro contra o FlipOS v9`.
 
