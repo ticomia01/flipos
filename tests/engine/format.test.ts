@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, brl, daysBetween, kBRL, num, parseBRL, pct, sum } from "@/engine/format";
+import {
+  addDays,
+  addMonths,
+  brl,
+  daysBetween,
+  kBRL,
+  num,
+  parseBRL,
+  pct,
+  sum,
+} from "@/engine/format";
 
 const sp = (s: string) => s.replace(/ | /g, " ");
 
