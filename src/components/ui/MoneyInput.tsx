@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { num, parseBRL } from "@/engine/format";
 
 /** Campo numérico que aceita "1.234,56" e mostra formatado ao sair. Vazio = null. */
@@ -19,26 +19,19 @@ export function MoneyInput({
   disabled?: boolean;
 }) {
   const show = (v: number | null) => (v == null ? "" : num(v, decimals));
-  const [text, setText] = useState(show(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(show(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, focused]);
+  const [editing, setEditing] = useState<string | null>(null);
   return (
     <input
       id={id}
       inputMode="decimal"
-      value={text}
+      value={editing ?? show(value)}
       placeholder={placeholder}
       disabled={disabled}
-      onFocus={() => setFocused(true)}
-      onChange={(e) => setText(e.target.value)}
+      onFocus={() => setEditing(show(value))}
+      onChange={(e) => setEditing(e.target.value)}
       onBlur={() => {
-        setFocused(false);
-        const v = parseBRL(text);
-        onChange(v);
-        setText(show(v));
+        onChange(parseBRL(editing ?? ""));
+        setEditing(null);
       }}
     />
   );

@@ -1,6 +1,7 @@
 /** Formatação e leitura de números e datas no padrão brasileiro (porta de 1-core.js do v9). */
 
-const fin = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
+const fin = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0;
 
 export function brl(v: number, decimals: 0 | 2 = 0): string {
   return fin(v).toLocaleString("pt-BR", {
@@ -22,8 +23,14 @@ export function pct(v: number | null | undefined): string {
 export function kBRL(v: number): string {
   const x = fin(v);
   const a = Math.abs(x);
-  if (a >= 1e6) return (x / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " mi";
-  if (a >= 1e3) return (x / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " mil";
+  if (a >= 1e6)
+    return (
+      (x / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " mi"
+    );
+  if (a >= 1e3)
+    return (
+      (x / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " mil"
+    );
   return num(x, 0);
 }
 
@@ -65,7 +72,10 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((noon(b).getTime() - noon(a).getTime()) / 864e5);
 }
 
-export function sum<T>(xs: readonly T[] | null | undefined, f: (x: T) => unknown): number {
+export function sum<T>(
+  xs: readonly T[] | null | undefined,
+  f: (x: T) => unknown,
+): number {
   return (xs ?? []).reduce((s, x) => s + (Number(f(x)) || 0), 0);
 }
 

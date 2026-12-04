@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { applyTheme, THEME_KEY, type ThemeChoice } from "./theme";
 
 const OPTS: [ThemeChoice, string][] = [
@@ -8,12 +8,18 @@ const OPTS: [ThemeChoice, string][] = [
   ["auto", "Auto"],
 ];
 
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+const read = (): ThemeChoice => {
+  const s = typeof localStorage === "undefined" ? null : localStorage.getItem(THEME_KEY);
+  return s === "light" || s === "dark" ? s : "auto";
+};
+
 export function ThemeToggle() {
-  const [t, setT] = useState<ThemeChoice>("auto");
-  useEffect(() => {
-    const s = localStorage.getItem(THEME_KEY);
-    if (s === "light" || s === "dark") setT(s);
-  }, []);
+  const t = useSyncExternalStore(subscribe, read, () => "auto" as ThemeChoice);
   return (
     <div role="radiogroup" aria-label="Tema" className="flex gap-3 text-[13px]">
       {OPTS.map(([k, label]) => (
@@ -22,11 +28,11 @@ export function ThemeToggle() {
           type="button"
           role="radio"
           aria-checked={t === k}
-          className={t === k ? "mini" : "mini d"}
+          className="mini"
           style={t === k ? undefined : { color: "var(--mid)", borderColor: "transparent" }}
           onClick={() => {
-            setT(k);
             applyTheme(k);
+            listeners.forEach((fn) => fn());
           }}
         >
           {label}
