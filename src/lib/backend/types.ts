@@ -38,12 +38,15 @@ export const MODALITIES = {
 } as const;
 export type ModalityKey = keyof typeof MODALITIES;
 
+import type { QuickInput } from "@/engine/quick";
+
 export type User = { id: string; email: string | null; name: string };
 export type Org = {
   id: string;
   name: string;
   plan: "free" | "pro";
   role: string;
+  params: Record<string, number | string>;
 };
 export type Property = {
   id: string;
@@ -55,7 +58,30 @@ export type Property = {
   objective: ObjectiveKey;
   modality: ModalityKey;
   phase: Phase;
+  area: number | null;
+  address: string | null;
+  notes: string;
   created_at: string;
+};
+export type PropertyPatch = Partial<
+  Pick<
+    Property,
+    | "name"
+    | "kind"
+    | "city"
+    | "uf"
+    | "address"
+    | "area"
+    | "objective"
+    | "modality"
+    | "notes"
+  >
+>;
+export type Scenario = {
+  id: string;
+  name: string;
+  input: QuickInput;
+  updated_at: string;
 };
 export type NewProperty = Pick<
   Property,
@@ -71,6 +97,21 @@ export interface Backend {
   listProperties(orgId: string): Promise<Property[]>;
   createProperty(orgId: string, input: NewProperty): Promise<Property>;
   setPhase(id: string, phase: Phase): Promise<void>;
+  /** Só dono/admin. `null` apaga a chave (volta ao padrão). */
+  updateOrgParams(
+    orgId: string,
+    patch: Record<string, number | string | null>,
+  ): Promise<void>;
+  /** null quando não existe ou o usuário não pode ver. */
+  getProperty(id: string): Promise<Property | null>;
+  updateProperty(id: string, patch: PropertyPatch): Promise<void>;
+  /** Cria o cenário "Base" na primeira leitura. */
+  listScenarios(propId: string): Promise<Scenario[]>;
+  saveScenario(
+    propId: string,
+    s: { id?: string; name: string; input: QuickInput },
+  ): Promise<Scenario>;
+  deleteScenario(propId: string, id: string): Promise<void>;
 }
 
 /** Erro de domínio com mensagem já pronta para o usuário. */

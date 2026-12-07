@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { initializeApp, getApps } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { firestoreBackend } from "@/lib/backend/firestore";
-import { memoryBackend, resetMemStore } from "@/lib/backend/memory";
+import {
+  memAddMember,
+  memoryBackend,
+  memSetPlan,
+  resetMemStore,
+} from "@/lib/backend/memory";
+import { QUICK_DEFAULTS } from "@/engine/quick";
 import type { Backend, NewProperty } from "@/lib/backend/types";
 
 /** As mesmas regras valem para o backend em memória (demo) e para o Firestore (produção). */
@@ -21,14 +27,14 @@ type Kit = {
   reset(): Promise<void>;
   setPlan(orgId: string, plan: "pro"): Promise<void>;
   addGuest?(propId: string, email: string, role: string): Promise<void>;
+  addMember(orgId: string, email: string, role: string): Promise<void>;
 };
 
 const memoryKit: Kit = {
   as: (email) => memoryBackend(email),
   reset: async () => resetMemStore(),
-  setPlan: async () => {
-    throw new Error("n/a");
-  },
+  setPlan: async (orgId, plan) => memSetPlan(orgId, plan),
+  addMember: async (o, e, r) => memAddMember(o, e, r),
 };
 
 function firestoreKit(): Kit {
@@ -49,6 +55,15 @@ function firestoreKit(): Kit {
     },
     setPlan: async (orgId, plan) => {
       await db.collection("orgs").doc(orgId).update({ plan });
+    },
+    addMember: async (orgId, email, role) => {
+      await db
+        .collection("orgs")
+        .doc(orgId)
+        .update({
+          [`members.${uid(email)}`]: role,
+          memberIds: FieldValue.arrayUnion(uid(email)),
+        });
     },
     addGuest: async (propId, email, role) => {
       await db
@@ -118,6 +133,113 @@ function contract(name: string, kit: () => Kit, opts: { pro: boolean }) {
       await expect(b.createOrg("  ")).rejects.toThrow(/nome/);
       const org = await b.createOrg("C");
       await expect(b.createProperty(org, np(" "))).rejects.toThrow(/nome/);
+    });
+
+    it("parâmetros e metas da conta: só dono/admin, chaves conhecidas, null volta ao padrão", async () => {
+      const ana = k.as("ana@x.com");
+      const org = await ana.createOrg("C");
+      await ana.updateOrgParams(org, { meta: 25, goal_prazoMax: 12, xyz: 1 });
+      expect((await ana.myOrgs())[0].params).toEqual({
+        meta: 25,
+        goal_prazoMax: 12,
+      });
+      await ana.updateOrgParams(org, { meta: null });
+      expect((await ana.myOrgs())[0].params).toEqual({ goal_prazoMax: 12 });
+      await expect(ana.updateOrgParams(org, { meta: "abc" })).rejects.toThrow(
+        /inválido/,
+      );
+      await k.addMember(org, "ger@x.com", "gestor");
+      await expect(
+        k.as("ger@x.com").updateOrgParams(org, { meta: 1 }),
+      ).rejects.toThrow(/permissão/);
+    });
+
+    it("ficha do imóvel: lê, edita e esconde de outra conta", async () => {
+      const ana = k.as("ana@x.com");
+      const org = await ana.createOrg("C");
+      const p = await ana.createProperty(org, np("Apto"));
+      await ana.updateProperty(p.id, {
+        area: 82.5,
+        city: " Brasília ",
+        address: "SQS 308",
+        notes: "vista livre",
+      });
+      expect(await ana.getProperty(p.id)).toMatchObject({
+        area: 82.5,
+        city: "Brasília",
+        address: "SQS 308",
+        notes: "vista livre",
+        name: "Apto",
+      });
+      await expect(ana.updateProperty(p.id, { name: " " })).rejects.toThrow(
+        /nome/,
+      );
+      await expect(ana.updateProperty(p.id, { area: -1 })).rejects.toThrow(
+        /Área/,
+      );
+      const beto = k.as("beto@x.com");
+      expect(await beto.getProperty(p.id)).toBeNull();
+      await expect(beto.updateProperty(p.id, { name: "X" })).rejects.toThrow(
+        /não encontrado/,
+      );
+      await expect(beto.listScenarios(p.id)).rejects.toThrow(/não encontrado/);
+      expect(await ana.getProperty("nao-existe")).toBeNull();
+    });
+
+    it("cenários: Base automático, salvar, limite de 8, nunca zero, leitura não edita", async () => {
+      const ana = k.as("ana@x.com");
+      const org = await ana.createOrg("C");
+      const p = await ana.createProperty(org, {
+        ...np("Apto"),
+        objective: "comprar_morar",
+        modality: "leilao_extra",
+      });
+      await ana.updateProperty(p.id, { area: 70 });
+      const [base] = await ana.listScenarios(p.id);
+      expect(base.name).toBe("Base");
+      expect(base.input).toMatchObject({
+        obj: "comprar_morar",
+        mod: "leilao_extra",
+        area: 70,
+      });
+      const upd = await ana.saveScenario(p.id, {
+        id: base.id,
+        name: "Base",
+        input: { ...base.input, preco: 410000 },
+      });
+      expect(upd.id).toBe(base.id);
+      const s2 = await ana.saveScenario(p.id, {
+        name: "Lance agressivo",
+        input: { ...QUICK_DEFAULTS, preco: 380000, lixo: 1 } as never,
+      });
+      expect(s2.input).not.toHaveProperty("lixo");
+      let list = await ana.listScenarios(p.id);
+      expect(list.map((x) => [x.name, x.input.preco])).toEqual([
+        ["Base", 410000],
+        ["Lance agressivo", 380000],
+      ]);
+      for (let i = 3; i <= 8; i++)
+        await ana.saveScenario(p.id, { name: "S" + i, input: QUICK_DEFAULTS });
+      await expect(
+        ana.saveScenario(p.id, { name: "S9", input: QUICK_DEFAULTS }),
+      ).rejects.toThrow(/8 cenários/);
+      list = await ana.listScenarios(p.id);
+      for (const x of list.slice(1)) await ana.deleteScenario(p.id, x.id);
+      await expect(ana.deleteScenario(p.id, list[0].id)).rejects.toThrow(
+        /pelo menos um/,
+      );
+      await expect(
+        ana.saveScenario(p.id, { name: " ", input: QUICK_DEFAULTS }),
+      ).rejects.toThrow(/nome/);
+      await k.addMember(org, "socio@x.com", "socio");
+      const socio = k.as("socio@x.com");
+      expect((await socio.listScenarios(p.id)).length).toBe(1);
+      await expect(
+        socio.saveScenario(p.id, { name: "X", input: QUICK_DEFAULTS }),
+      ).rejects.toThrow(/permissão/);
+      await expect(socio.updateProperty(p.id, { notes: "x" })).rejects.toThrow(
+        /permissão/,
+      );
     });
 
     if (opts.pro)
