@@ -2,6 +2,7 @@
 @import "../styles/tokens.css";
 @import "../styles/flipos.css";
 @import "../styles/flipos-extra.css";
+@import "../styles/app.css";
 
 @theme inline {
   --color-bg: var(--bg);

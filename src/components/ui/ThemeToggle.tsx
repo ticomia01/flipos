@@ -14,7 +14,10 @@ const subscribe = (fn: () => void) => {
   return () => listeners.delete(fn);
 };
 const read = (): ThemeChoice => {
-  const s = typeof localStorage === "undefined" ? null : localStorage.getItem(THEME_KEY);
+  const s =
+    typeof localStorage === "undefined"
+      ? null
+      : localStorage.getItem(THEME_KEY);
   return s === "light" || s === "dark" ? s : "auto";
 };
 
@@ -29,7 +32,11 @@ export function ThemeToggle() {
           role="radio"
           aria-checked={t === k}
           className="mini"
-          style={t === k ? undefined : { color: "var(--mid)", borderColor: "transparent" }}
+          style={
+            t === k
+              ? undefined
+              : { color: "var(--mid)", borderColor: "transparent" }
+          }
           onClick={() => {
             applyTheme(k);
             listeners.forEach((fn) => fn());

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- dados brutos do v9 */
 import { describe, expect, it } from "vitest";
 import { breakEven, mao, projectCalc, viab } from "@/engine";
 import { makeCtx } from "@/engine/params";

@@ -18,7 +18,11 @@ export function Field({
     <div className={full ? "full" : undefined}>
       <label htmlFor={id}>{label}</label>
       {children}
-      {hint ? <p className="fine" style={{ marginTop: 4 }}>{hint}</p> : null}
+      {hint ? (
+        <p className="fine" style={{ marginTop: 4 }}>
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

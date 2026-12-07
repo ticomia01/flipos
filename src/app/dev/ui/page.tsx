@@ -11,7 +11,9 @@ export default function UiShowcase() {
           <h1>
             Flip<b>OS</b>
           </h1>
-          <p className="sub">Vitrine dos componentes com os tokens do FlipOS Minimal.</p>
+          <p className="sub">
+            Vitrine dos componentes com os tokens do FlipOS Minimal.
+          </p>
         </div>
         <ThemeToggle />
       </div>

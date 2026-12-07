@@ -11,10 +11,15 @@ const interTight = Inter_Tight({
 
 export const metadata: Metadata = {
   title: "FlipOS",
-  description: "Do anúncio à venda: achar, avaliar, comprar, reformar e vender imóveis.",
+  description:
+    "Do anúncio à venda: achar, avaliar, comprar, reformar e vender imóveis.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
