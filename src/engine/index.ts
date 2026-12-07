@@ -7,4 +7,5 @@ export * from "./budget";
 export * from "./tax";
 export * from "./viability";
 export * from "./quick";
+export * from "./verdict";
 export type * from "./types";
