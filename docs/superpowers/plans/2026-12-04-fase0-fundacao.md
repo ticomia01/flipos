@@ -12,12 +12,15 @@
 
 Fases seguintes (planos separados, um por subsistema, escritos ao fim desta): 1a Imóvel com fases + Calculadora unificada; 1b Avaliar (diligência, teto de lance); 1c Obra (cômodos, orçamento A/B/C, realizado, diário); 1d Radar; 1e Junta de IA BYOK; 1f Planos e cobrança Asaas.
 
+
+> **Atualização 07/12/2026 — backend trocado para Firebase (decisão do Turchi).** Tasks 1–8 seguem como escritas. Task 9 virou: `firestore.rules` (só leitura para membros e convidados, nenhuma escrita pelo navegador), `firestore.indexes.json`, `src/lib/backend/firestore.ts` (escritas pelo Admin SDK em transações que conferem papel e limite do grátis) e os testes `tests/lib/backend-contract.test.ts` + `tests/firebase-rules.test.ts` no emulador (`pnpm test:all`). Task 10 virou: Firebase Auth (Google por popup e link por e-mail) → `/api/session` cria o cookie `__session` (Admin `createSessionCookie`) → `getBackend()` valida com `verifySessionCookie`. Hospedagem: Firebase App Hosting (`apphosting.yaml`), região southamerica-east1. O texto abaixo sobre Supabase/PGlite/RLS fica como histórico.
+
 ## Global Constraints
 
 - Todo texto de interface em português do Brasil; valores em `pt-BR` (`R$ 1.234`, `12,5%`, datas `dd/mm/aaaa`).
 - Fonte única Inter Tight; contraste por peso 200 × 700/800; linhas de 0,5 / 1 / 2 px.
 - Paleta: teal `#1e7883`, sálvia `#a9bdbb`, coral `#ee7256` (claro: `#9b3a25` para texto coral). Alertas sempre em coral, nunca vermelho. Temas Claro / Escuro / Auto.
-- Banco Supabase na região `sa-east-1`; toda tabela de dados tem `org_id` e RLS ligada.
+- Firebase na região `southamerica-east1`; todo documento de dados tem `orgId`; escritas só pelo servidor.
 - Plano grátis: 1 usuário, 1 imóvel ATIVO (fases de Oportunidade a À venda); arquivados (Vendido, Descartado) não contam.
 - IA só BYOK; nenhuma chave de IA chega ao navegador (fora do escopo desta fase, mas nenhuma tabela desta fase guarda chave).
 - A IA nunca calcula lucro: todo número vem de `src/engine/`.
