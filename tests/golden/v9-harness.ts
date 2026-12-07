@@ -2,7 +2,9 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const files = ["1-core.js", "2-engine.js", "7-calc.js"].map((f) => readFileSync(`vendor/v9/${f}`, "utf8"));
+const files = ["1-core.js", "2-engine.js", "7-calc.js"].map((f) =>
+  readFileSync(`vendor/v9/${f}`, "utf8"),
+);
 
 const EXPORT = `
 globalThis.__v9 = {
@@ -16,7 +18,9 @@ export type V9 = {
   P0: Record<string, number | string>;
   CQ0: Record<string, unknown>;
   ROOM_SETS: Record<string, [string, string][]>;
-  newProject(f: Record<string, unknown>): Record<string, unknown> & { updatedAt?: number };
+  newProject(
+    f: Record<string, unknown>,
+  ): Record<string, unknown> & { updatedAt?: number };
   normP<T>(p: T): T;
   projCalc(p: unknown): Record<string, number>;
   viab(p: unknown, o?: unknown): Record<string, number>;
@@ -45,7 +49,11 @@ export function loadV9(): V9 {
     isFinite,
     setTimeout: noop,
     clearTimeout: noop,
-    document: { addEventListener: noop, getElementById: () => null, activeElement: null },
+    document: {
+      addEventListener: noop,
+      getElementById: () => null,
+      activeElement: null,
+    },
     window: { addEventListener: noop },
     localStorage: {
       getItem: (k: string) => store.get(k) ?? null,

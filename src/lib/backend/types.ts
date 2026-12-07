@@ -62,9 +62,9 @@ export type NewProperty = Pick<
   "name" | "kind" | "objective" | "modality"
 > & { city?: string; uf?: string };
 
-/** Tudo que as telas precisam do servidor. Duas implementações: Supabase (produção) e memória (demo e testes E2E). */
+/** Tudo que as telas precisam do servidor. Duas implementações: Firestore (produção) e memória (demo e testes E2E). */
 export interface Backend {
-  readonly mode: "supabase" | "memory";
+  readonly mode: "firestore" | "memory";
   getUser(): Promise<User | null>;
   myOrgs(): Promise<Org[]>;
   createOrg(name: string): Promise<string>;

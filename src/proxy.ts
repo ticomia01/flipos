@@ -1,27 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isPublicPath } from "@/lib/routes";
-import { supabaseEnabled } from "@/lib/supabase/env";
-import { refreshSession } from "@/lib/supabase/proxy";
+import { DEMO_COOKIE, SESSION_COOKIE } from "@/lib/firebase/env";
 
-const DEMO_COOKIE = "flipos_demo_email";
-
-/** Checagem otimista de login: renova a sessão e manda quem não entrou para /entrar. As permissões de verdade ficam no banco (RLS). */
-export async function proxy(request: NextRequest) {
+/** Checagem otimista: sem cookie de sessão vai para /entrar. A sessão é validada de verdade no servidor (Admin SDK). */
+export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  let response = NextResponse.next({ request });
-  let loggedIn: boolean;
-  if (supabaseEnabled()) {
-    const r = await refreshSession(request);
-    response = r.response;
-    loggedIn = !!r.user;
-  } else loggedIn = !!request.cookies.get(DEMO_COOKIE)?.value;
+  const loggedIn =
+    !!request.cookies.get(SESSION_COOKIE)?.value ||
+    !!request.cookies.get(DEMO_COOKIE)?.value;
   if (!loggedIn && !isPublicPath(path)) {
     const url = request.nextUrl.clone();
     url.pathname = "/entrar";
     url.search = path === "/" ? "" : `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(url);
   }
-  return response;
+  return NextResponse.next();
 }
 
 export const config = {

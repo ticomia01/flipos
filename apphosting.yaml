@@ -1,0 +1,26 @@
+# Firebase App Hosting. A região (southamerica-east1, São Paulo) é escolhida ao criar o backend:
+#   firebase apphosting:backends:create --location southamerica-east1
+runConfig:
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # Valores do app web do Firebase. São públicos por natureza (vão para o navegador).
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: PREENCHER
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: PREENCHER.firebaseapp.com
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: PREENCHER
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: PREENCHER.firebasestorage.app
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: PREENCHER
+    availability: [BUILD, RUNTIME]

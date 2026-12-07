@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "firebase-debug.log",
     "vendor/**",
     "test-results/**",
     "playwright-report/**",

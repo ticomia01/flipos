@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { supabaseEnabled } from "@/lib/supabase/env";
+import { firebaseEnabled } from "@/lib/firebase/env";
+import { safeNext } from "@/lib/routes";
 import { LoginForms } from "./LoginForms";
 
 const ERR: Record<string, string> = {
-  google: "Não foi possível entrar com o Google. Tente de novo.",
   link: "O link expirou ou já foi usado. Peça outro.",
 };
 
@@ -15,10 +15,12 @@ export default function Entrar({ searchParams }: PageProps<"/entrar">) {
   );
 }
 
-async function EntrarView({ searchParams }: Pick<PageProps<"/entrar">, "searchParams">) {
+async function EntrarView({
+  searchParams,
+}: Pick<PageProps<"/entrar">, "searchParams">) {
   const sp = await searchParams;
   const erro = typeof sp.erro === "string" ? ERR[sp.erro] : undefined;
-  const sb = supabaseEnabled();
+  const fb = firebaseEnabled();
   return (
     <main className="auth">
       <div className="auth-card">
@@ -37,8 +39,8 @@ async function EntrarView({ searchParams }: Pick<PageProps<"/entrar">, "searchPa
             {erro}
           </p>
         ) : null}
-        <LoginForms google={sb} demo={!sb} />
-        {!sb ? (
+        <LoginForms firebase={fb} next={safeNext(sp.next)} />
+        {!fb ? (
           <p className="fine">
             Modo demonstração: os dados ficam só neste servidor e somem quando
             ele reinicia.

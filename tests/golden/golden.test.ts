@@ -2,7 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { breakEven, mao, projectCalc, viab } from "@/engine";
 import { makeCtx } from "@/engine/params";
-import { QUICK_DEFAULTS, quickCalc, quickMao, type QuickInput } from "@/engine/quick";
+import {
+  QUICK_DEFAULTS,
+  quickCalc,
+  quickMao,
+  type QuickInput,
+} from "@/engine/quick";
 import type { Project } from "@/engine/types";
 import { loadV9 } from "./v9-harness";
 
@@ -16,19 +21,38 @@ const TODAY = "2026-12-04";
 const v9 = loadV9();
 v9.setMe("t");
 
-type Org = { id: string; name: string; members: Record<string, string>; params: Record<string, number | string>; updatedAt: number };
+type Org = {
+  id: string;
+  name: string;
+  members: Record<string, string>;
+  params: Record<string, number | string>;
+  updatedAt: number;
+};
 
 function setup(params: Org["params"] = {}) {
-  const org: Org = { id: "o1", name: "Teste", members: { t: "dono" }, params, updatedAt: Date.now() };
+  const org: Org = {
+    id: "o1",
+    name: "Teste",
+    members: { t: "dono" },
+    params,
+    updatedAt: Date.now(),
+  };
   v9.setOrg(org);
   return { org, ctx: makeCtx({ orgParams: params, today: TODAY }) };
 }
 
-const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 function buildProjects() {
   const R = v9.ROOM_SETS;
-  const apto = v9.newProject({ name: "Apto 402", type: "apartamento", city: "DF", rooms: R.apartamento, price: 520000, arv: 820000 });
+  const apto = v9.newProject({
+    name: "Apto 402",
+    type: "apartamento",
+    city: "DF",
+    rooms: R.apartamento,
+    price: 520000,
+    arv: 820000,
+  });
   const leilao = v9.newProject({
     name: "Leilão SP",
     type: "apartamento",
@@ -52,10 +76,26 @@ function buildProjects() {
   }) as Record<string, any>;
   casa.deal.finPct = 50;
   const [i1, i2] = casa.items.filter((i: any) => i.roomId);
-  casa.quotes = [{ id: "q1", itemId: i1.id, supId: "s1", value: 4000, date: TODAY }];
+  casa.quotes = [
+    { id: "q1", itemId: i1.id, supId: "s1", value: 4000, date: TODAY },
+  ];
   casa.orders = [
-    { id: "o1", supId: "s1", date: TODAY, status: "aprovado", items: [{ itemId: i1.id, v: 4000 }], total: 4000 },
-    { id: "o2", supId: "s1", date: TODAY, status: "aguardando", items: [{ itemId: i2.id, v: 2500 }], total: 2500 },
+    {
+      id: "o1",
+      supId: "s1",
+      date: TODAY,
+      status: "aprovado",
+      items: [{ itemId: i1.id, v: 4000 }],
+      total: 4000,
+    },
+    {
+      id: "o2",
+      supId: "s1",
+      date: TODAY,
+      status: "aguardando",
+      items: [{ itemId: i2.id, v: 2500 }],
+      total: 2500,
+    },
   ];
   casa.invoices = [
     {
@@ -66,7 +106,13 @@ function buildProjects() {
       total: 4200,
       alloc: [{ itemId: i1.id, v: 4200 }],
       inst: [
-        { id: "a", due: "2026-11-01", v: 2100, paid: true, paidAt: "2026-11-01" },
+        {
+          id: "a",
+          due: "2026-11-01",
+          v: 2100,
+          paid: true,
+          paidAt: "2026-11-01",
+        },
         { id: "b", due: "2026-12-30", v: 2100, paid: false },
       ],
     },
@@ -77,8 +123,43 @@ function buildProjects() {
   return { apto, leilao, casa };
 }
 
-const PC_FIELDS = ["orc", "com", "paid", "prev", "mat", "mo", "contRes", "obra"] as const;
-const V_FIELDS = ["acq", "itbi", "cart", "leil", "adv", "desoc", "hold", "jur", "obra", "corr", "gross", "gain", "irpf", "pf", "taxPJ", "divT", "pj", "net", "tax", "equity", "roi", "roiA", "margin", "opp", "irrA"] as const;
+const PC_FIELDS = [
+  "orc",
+  "com",
+  "paid",
+  "prev",
+  "mat",
+  "mo",
+  "contRes",
+  "obra",
+] as const;
+const V_FIELDS = [
+  "acq",
+  "itbi",
+  "cart",
+  "leil",
+  "adv",
+  "desoc",
+  "hold",
+  "jur",
+  "obra",
+  "corr",
+  "gross",
+  "gain",
+  "irpf",
+  "pf",
+  "taxPJ",
+  "divT",
+  "pj",
+  "net",
+  "tax",
+  "equity",
+  "roi",
+  "roiA",
+  "margin",
+  "opp",
+  "irrA",
+] as const;
 
 function compareProject(name: string, params: Org["params"]) {
   it(`${name} com parâmetros ${JSON.stringify(params)}`, () => {
@@ -90,7 +171,8 @@ function compareProject(name: string, params: Org["params"]) {
     const mine = clone(pv9) as unknown as Project;
     const pc = projectCalc(ctx, mine);
     const vi = viab(ctx, mine, { pc });
-    for (const k of PC_FIELDS) expect(pc[k], `projectCalc.${k}`).toBeCloseTo(pc9[k], 2);
+    for (const k of PC_FIELDS)
+      expect(pc[k], `projectCalc.${k}`).toBeCloseTo(pc9[k], 2);
     for (const k of V_FIELDS) {
       if (vi9[k] == null) expect(vi[k], `viab.${k}`).toBeNull();
       else expect(vi[k] as number, `viab.${k}`).toBeCloseTo(vi9[k], 2);
@@ -107,16 +189,60 @@ function compareProject(name: string, params: Org["params"]) {
 describe("ouro: projetos do v9", () => {
   for (const name of ["apto", "leilao", "casa"]) {
     compareProject(name, {});
-    compareProject(name, { cont: 15, padrao: "alto", perda: 10, bdi: 12, corretagem: 6, tma: 13 });
+    compareProject(name, {
+      cont: 15,
+      padrao: "alto",
+      perda: 10,
+      bdi: 12,
+      corretagem: 6,
+      tma: 13,
+    });
   }
 });
 
-const Q_FIELDS = ["preco", "reforma", "leil", "itbi", "cart", "adv", "acq", "M", "hold", "jur", "outros", "aluguel", "total", "equity", "venda", "corr", "bruto", "ganho", "tax", "net", "opp", "res", "roi", "roiA", "margin", "desc", "m2", "sac", "price", "valoriz", "roiRef"] as const;
+const Q_FIELDS = [
+  "preco",
+  "reforma",
+  "leil",
+  "itbi",
+  "cart",
+  "adv",
+  "acq",
+  "M",
+  "hold",
+  "jur",
+  "outros",
+  "aluguel",
+  "total",
+  "equity",
+  "venda",
+  "corr",
+  "bruto",
+  "ganho",
+  "tax",
+  "net",
+  "opp",
+  "res",
+  "roi",
+  "roiA",
+  "margin",
+  "desc",
+  "m2",
+  "sac",
+  "price",
+  "valoriz",
+  "roiRef",
+] as const;
 
 function quickCases(): QuickInput[] {
   const out: QuickInput[] = [];
   for (const obj of ["flip", "comprar_morar", "reformar_morar"] as const)
-    for (const mod of ["mercado", "venda_direta", "leilao_extra", "leilao_judicial"] as const)
+    for (const mod of [
+      "mercado",
+      "venda_direta",
+      "leilao_extra",
+      "leilao_judicial",
+    ] as const)
       for (const comp of ["PF", "PJ"] as const)
         for (const uf of ["DF", "SP"] as const)
           out.push({

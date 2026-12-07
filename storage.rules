@@ -1,0 +1,9 @@
+rules_version = '2';
+// Arquivos sobem e descem por links assinados gerados no servidor.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
