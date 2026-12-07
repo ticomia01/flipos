@@ -10,17 +10,17 @@ runConfig:
 env:
   # Valores do app web do Firebase. São públicos por natureza (vão para o navegador).
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: PREENCHER
+    value: AIzaSyBPk8Yv3JrBcqNXe8De5jeqF2WfbPi0WOU
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
-    value: PREENCHER.firebaseapp.com
+    value: flipos-ticomia.firebaseapp.com
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
-    value: PREENCHER
+    value: flipos-ticomia
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
-    value: PREENCHER.firebasestorage.app
+    value: flipos-ticomia.firebasestorage.app
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
-    value: PREENCHER
+    value: 1:280315112270:web:7e06d9eb62d975e226cc1f
     availability: [BUILD, RUNTIME]
