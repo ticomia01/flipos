@@ -51,6 +51,7 @@ describe.skipIf(!EMU)("regras do Firestore", () => {
         guestIds: ["cli"],
         guests: { cli: "convidado_leitura" },
       });
+      await setDoc(doc(db, "properties/p1/scenarios/s1"), { name: "Base" });
       await setDoc(doc(db, "properties/p2"), {
         orgId: "A",
         name: "Casa",
@@ -90,6 +91,19 @@ describe.skipIf(!EMU)("regras do Firestore", () => {
     await assertFails(
       setDoc(doc(db, "properties/p3"), { orgId: "A", name: "X" }),
     );
+  });
+
+  it("cenários seguem o imóvel", async () => {
+    const ana = env.authenticatedContext("ana").firestore();
+    await assertSucceeds(getDoc(doc(ana, "properties/p1/scenarios/s1")));
+    await assertSucceeds(getDocs(collection(ana, "properties/p1/scenarios")));
+    await assertFails(
+      setDoc(doc(ana, "properties/p1/scenarios/s2"), { name: "X" }),
+    );
+    const cli = env.authenticatedContext("cli").firestore();
+    await assertSucceeds(getDoc(doc(cli, "properties/p1/scenarios/s1")));
+    const beto = env.authenticatedContext("beto").firestore();
+    await assertFails(getDoc(doc(beto, "properties/p1/scenarios/s1")));
   });
 
   it("anônimo não lê", async () => {

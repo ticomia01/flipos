@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 const NAV: { href: string; label: string; soon?: boolean }[] = [
   { href: "/painel", label: "Painel" },
   { href: "/imoveis", label: "Imóveis" },
-  { href: "/calculadora", label: "Calculadora", soon: true },
-  { href: "/configuracoes", label: "Configurações", soon: true },
+  { href: "/calculadora", label: "Calculadora" },
+  { href: "/fornecedores", label: "Fornecedores" },
+  { href: "/configuracoes", label: "Configurações" },
 ];
 
 function Links({ hideSoon }: { hideSoon?: boolean }) {

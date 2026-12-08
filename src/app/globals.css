@@ -17,9 +17,11 @@
   --color-teal: var(--teal);
   --color-tealt: var(--tealt);
   --color-sage: var(--sage);
-  --font-sans: var(--font-inter-tight), "Inter Tight", Inter, system-ui, sans-serif;
+  --font-sans:
+    var(--font-inter-tight), "Inter Tight", Inter, system-ui, sans-serif;
 }
 
 body {
-  font-family: var(--font-inter-tight), "Inter Tight", Inter, system-ui, sans-serif;
+  font-family:
+    var(--font-inter-tight), "Inter Tight", Inter, system-ui, sans-serif;
 }

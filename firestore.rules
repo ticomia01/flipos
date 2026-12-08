@@ -14,10 +14,26 @@ service cloud.firestore {
     match /orgs/{orgId} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
       allow write: if false;
+      match /suppliers/{sid} {
+        allow read: if isMember(orgId);
+        allow write: if false;
+      }
+    }
+    function canReadProp(propId) {
+      let p = get(/databases/$(database)/documents/properties/$(propId)).data;
+      return signedIn() && (isMember(p.orgId) || request.auth.uid in p.guestIds);
     }
     match /properties/{propId} {
       allow read: if signedIn() && (isMember(resource.data.orgId) || request.auth.uid in resource.data.guestIds);
       allow write: if false;
+      match /scenarios/{sid} {
+        allow read: if canReadProp(propId);
+        allow write: if false;
+      }
+      match /modules/{key} {
+        allow read: if canReadProp(propId);
+        allow write: if false;
+      }
     }
     match /{document=**} {
       allow read, write: if false;

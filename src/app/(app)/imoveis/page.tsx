@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { KINDS, MODALITIES, OBJECTIVES } from "@/lib/backend/types";
 import { fmtDate } from "@/engine/format";
 import { requireOrg } from "@/lib/session";
@@ -38,7 +39,9 @@ export default async function Imoveis() {
               {props.map((p) => (
                 <tr key={p.id}>
                   <td className="w">
-                    <b style={{ fontWeight: 600 }}>{p.name}</b>
+                    <Link href={`/imoveis/${p.id}`} style={{ fontWeight: 600 }}>
+                      {p.name}
+                    </Link>
                     {p.city ? (
                       <span className="c">
                         {" "}
