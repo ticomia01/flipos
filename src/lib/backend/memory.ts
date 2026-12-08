@@ -6,7 +6,9 @@ import {
   type Org,
   type Phase,
   type Property,
+  type ModuleData,
   type Scenario,
+  type Supplier,
   type User,
 } from "./types";
 import {
@@ -15,8 +17,11 @@ import {
   cleanParams,
   cleanPropertyPatch,
   cleanQuickInput,
+  cleanModule,
   cleanScenarioName,
+  cleanSupplierInput,
   EDIT_ROLES,
+  MODULE_EMPTY,
   MAX_SCENARIOS,
   MSG,
 } from "./validate";
@@ -33,6 +38,10 @@ type Store = {
   orgs: Map<string, MemOrg>;
   props: Map<string, Property>;
   scen: Map<string, Scenario[]>;
+  /** chave: `${propId}/${módulo}` */
+  mods: Map<string, unknown>;
+  /** chave: orgId */
+  sups: Map<string, Supplier[]>;
 };
 
 const g = globalThis as unknown as { __fliposMem?: Store };
@@ -40,10 +49,14 @@ const empty = (): Store => ({
   orgs: new Map(),
   props: new Map(),
   scen: new Map(),
+  mods: new Map(),
+  sups: new Map(),
 });
 export const memStore = (): Store => {
   const s = (g.__fliposMem ??= empty());
   s.scen ??= new Map();
+  s.mods ??= new Map();
+  s.sups ??= new Map();
   return s;
 };
 export const resetMemStore = () => {
@@ -215,6 +228,43 @@ export function memoryBackend(email: string | null): Backend {
       s.scen.set(
         p.id,
         list.filter((x) => x.id !== id),
+      );
+    },
+    async getModule(propId, key) {
+      const p = visible(propId);
+      if (!p) throw new UserError(MSG.notFound);
+      const v = s.mods.get(`${p.id}/${key}`);
+      return clone((v ?? MODULE_EMPTY[key]) as ModuleData[typeof key]);
+    },
+    async saveModule(propId, key, data) {
+      const p = editable(propId);
+      s.mods.set(`${p.id}/${key}`, cleanModule(key, data));
+    },
+    async listSuppliers(orgId) {
+      if (!roleIn(orgId)) return [];
+      return clone(s.sups.get(orgId) ?? []).sort((a, b) =>
+        a.name.localeCompare(b.name, "pt-BR"),
+      );
+    },
+    async saveSupplier(orgId, raw) {
+      if (!canEdit(orgId)) throw new UserError(MSG.noPerm);
+      const c = cleanSupplierInput(raw);
+      const list = s.sups.get(orgId) ?? [];
+      const cur = c.id ? list.find((x) => x.id === c.id) : undefined;
+      if (cur) {
+        Object.assign(cur, c);
+        return clone(cur);
+      }
+      const n: Supplier = { ...c, id: crypto.randomUUID() };
+      list.push(n);
+      s.sups.set(orgId, list);
+      return clone(n);
+    },
+    async deleteSupplier(orgId, id) {
+      if (!canEdit(orgId)) throw new UserError(MSG.noPerm);
+      s.sups.set(
+        orgId,
+        (s.sups.get(orgId) ?? []).filter((x) => x.id !== id),
       );
     },
   };

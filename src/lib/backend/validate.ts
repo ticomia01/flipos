@@ -1,11 +1,17 @@
 import { P0, QUICK_DEFAULTS, type QuickInput } from "@/engine";
 import { GOALS_DEFAULT } from "@/engine/verdict";
+import { AVALIAR_EMPTY, cleanAvaliar } from "@/modules/avaliar/diligence";
+import { cleanObra, OBRA_EMPTY } from "@/modules/obra/model";
+import { cleanSupplier } from "@/modules/obra/suppliers";
 import {
   KINDS,
   MODALITIES,
   OBJECTIVES,
   UserError,
+  type ModuleData,
+  type ModuleKey,
   type PropertyPatch,
+  type Supplier,
 } from "./types";
 
 /** Validação compartilhada pelos dois backends: o que chega do navegador nunca é gravado cru. */
@@ -138,4 +144,31 @@ export function baseScenarioInput(p: {
         ? { uf: "Outra" }
         : {}),
   });
+}
+
+/* ---------- módulos do imóvel e fornecedores ---------- */
+
+export const MODULE_EMPTY: ModuleData = {
+  avaliar: AVALIAR_EMPTY,
+  obra: OBRA_EMPTY,
+};
+const CLEANERS: { [K in ModuleKey]: (raw: unknown) => ModuleData[K] } = {
+  avaliar: cleanAvaliar,
+  obra: cleanObra,
+};
+export const isModuleKey = (k: unknown): k is ModuleKey =>
+  typeof k === "string" && k in CLEANERS;
+
+export function cleanModule<K extends ModuleKey>(
+  key: K,
+  raw: unknown,
+): ModuleData[K] {
+  if (!isModuleKey(key)) throw new UserError("Módulo desconhecido.");
+  return CLEANERS[key](raw) as ModuleData[K];
+}
+
+export function cleanSupplierInput(raw: Partial<Supplier>) {
+  const s = cleanSupplier(raw);
+  if (!s.name) throw new UserError("Dê um nome para o fornecedor.");
+  return s;
 }

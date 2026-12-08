@@ -242,6 +242,102 @@ function contract(name: string, kit: () => Kit, opts: { pro: boolean }) {
       );
     });
 
+    it("módulos do imóvel: vazio no começo, grava limpo, isola contas, leitura não edita", async () => {
+      const ana = k.as("ana@x.com");
+      const org = await ana.createOrg("C");
+      const p = await ana.createProperty(org, np("Apto"));
+      expect(await ana.getModule(p.id, "avaliar")).toEqual({
+        answers: {},
+        tetoDecidido: null,
+        parecer: "",
+      });
+      expect((await ana.getModule(p.id, "obra")).rooms).toEqual([]);
+      await ana.saveModule(p.id, "avaliar", {
+        answers: { q1: { st: "risco", obs: "penhora" }, zz: { st: "ok" } },
+        tetoDecidido: 350000,
+        parecer: "ok",
+      } as never);
+      const av = await ana.getModule(p.id, "avaliar");
+      expect(av.answers).toEqual({ q1: { st: "risco", obs: "penhora" } });
+      expect(av.tetoDecidido).toBe(350000);
+      await ana.saveModule(p.id, "obra", {
+        padrao: "alto",
+        start: "2026-12-10",
+        rooms: [{ id: "r1", type: "banheiro", name: "Banho", w: 2, l: 1.5 }],
+        items: [
+          {
+            id: "i1",
+            roomId: "r1",
+            cat: "06",
+            desc: "Piso",
+            qty: 3,
+            mat: 80,
+            mo: 40,
+          },
+          { id: "i2", roomId: "sumiu", cat: "07", desc: "Pintura", qty: 10 },
+        ],
+        invoices: [
+          {
+            id: "n1",
+            total: 500,
+            alloc: [
+              { itemId: "i1", v: 500 },
+              { itemId: "x", v: 1 },
+            ],
+          },
+        ],
+        tasks: [],
+        diary: [],
+      } as never);
+      const ob = await ana.getModule(p.id, "obra");
+      expect(ob.padrao).toBe("alto");
+      expect(ob.rooms[0]).toMatchObject({ id: "r1", type: "banheiro", w: 2 });
+      expect(ob.items.map((i) => i.roomId)).toEqual(["r1", null]);
+      expect(ob.invoices[0].alloc).toEqual([{ itemId: "i1", v: 500 }]);
+      await expect(k.as("beto@x.com").getModule(p.id, "obra")).rejects.toThrow(
+        /não encontrado/,
+      );
+      await k.addMember(org, "socio@x.com", "socio");
+      const socio = k.as("socio@x.com");
+      expect((await socio.getModule(p.id, "avaliar")).tetoDecidido).toBe(
+        350000,
+      );
+      await expect(socio.saveModule(p.id, "avaliar", av)).rejects.toThrow(
+        /permissão/,
+      );
+    });
+
+    it("fornecedores: por conta, nome obrigatório, edição e exclusão", async () => {
+      const ana = k.as("ana@x.com");
+      const org = await ana.createOrg("C");
+      await expect(ana.saveSupplier(org, { name: " " })).rejects.toThrow(
+        /nome/,
+      );
+      const a = await ana.saveSupplier(org, {
+        name: "Vidraçaria Sol",
+        cat: "vidracaria",
+      });
+      const b = await ana.saveSupplier(org, {
+        name: "Armazém Central",
+        cat: "lixo" as never,
+      });
+      expect(b.cat).toBe("outros");
+      await ana.saveSupplier(org, { ...a, phone: "61 99999-0000" });
+      let list = await ana.listSuppliers(org);
+      expect(list.map((s) => [s.name, s.phone])).toEqual([
+        ["Armazém Central", ""],
+        ["Vidraçaria Sol", "61 99999-0000"],
+      ]);
+      const beto = k.as("beto@x.com");
+      expect(await beto.listSuppliers(org)).toEqual([]);
+      await expect(beto.saveSupplier(org, { name: "X" })).rejects.toThrow(
+        /permissão/,
+      );
+      await ana.deleteSupplier(org, b.id);
+      list = await ana.listSuppliers(org);
+      expect(list.map((s) => s.name)).toEqual(["Vidraçaria Sol"]);
+    });
+
     if (opts.pro)
       it("Pro aceita vários ativos; convidado vê só o imóvel dele e não edita", async () => {
         const ana = k.as("ana@x.com");

@@ -8,7 +8,9 @@ import {
   type Org,
   type Phase,
   type Property,
+  type ModuleData,
   type Scenario,
+  type Supplier,
   type User,
 } from "./types";
 import {
@@ -17,8 +19,11 @@ import {
   cleanParams,
   cleanPropertyPatch,
   cleanQuickInput,
+  cleanModule,
   cleanScenarioName,
+  cleanSupplierInput,
   EDIT_ROLES,
+  MODULE_EMPTY,
   MAX_SCENARIOS,
   MSG,
 } from "./validate";
@@ -30,6 +35,8 @@ import {
  * orgs/{orgId}: name, plan, params, modules, createdBy, createdAt, members {uid: papel}, memberIds [uid]
  * properties/{id}: orgId, name, kind, city, uf, address, area, notes, objective, modality, phase, data, createdBy, createdAt, updatedAt, guests {uid: papel}, guestIds [uid]
  * properties/{id}/scenarios/{sid}: name, input (QuickInput), order, updatedAt
+ * properties/{id}/modules/{avaliar|obra}: data (ModuleData[chave]), updatedAt, updatedBy
+ * orgs/{orgId}/suppliers/{sid}: name, cat, doc, phone, email, notes, updatedAt
  */
 
 export { EDIT_ROLES };
@@ -316,6 +323,62 @@ export function firestoreBackend(db: Firestore, user: User | null): Backend {
         if (all.size <= 1) throw new UserError(MSG.lastScen);
         tx.delete(col.doc(id));
       });
+    },
+    async getModule(propId, key) {
+      const a = await access(propId);
+      if (!a) throw new UserError(MSG.notFound);
+      const d = await a.ref.collection("modules").doc(key).get();
+      const data = d.exists ? d.data()?.data : undefined;
+      return (
+        data === undefined
+          ? structuredClone(MODULE_EMPTY[key])
+          : cleanModule(key, data)
+      ) as ModuleData[typeof key];
+    },
+    async saveModule(propId, key, data) {
+      const clean = cleanModule(key, data);
+      const a = await editable(propId);
+      await a.ref.collection("modules").doc(key).set({
+        data: clean,
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: need().id,
+      });
+    },
+    async listSuppliers(orgId) {
+      const u = need();
+      const os = await orgs.doc(orgId).get();
+      const org = os.data() as OrgDoc | undefined;
+      if (!org?.members[u.id]) return [];
+      const snap = await os.ref.collection("suppliers").get();
+      return snap.docs
+        .map((d) => {
+          const { updatedAt: _u, ...rest } = d.data();
+          void _u;
+          return { id: d.id, ...cleanSupplierInput(rest) } as Supplier;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    },
+    async saveSupplier(orgId, raw) {
+      const u = need();
+      const c = cleanSupplierInput(raw);
+      const os = await orgs.doc(orgId).get();
+      const org = os.data() as OrgDoc | undefined;
+      if (!org || !EDIT_ROLES.includes(org.members[u.id]))
+        throw new UserError(NO_PERM);
+      const col = os.ref.collection("suppliers");
+      const ref = c.id ? col.doc(c.id) : col.doc();
+      const { id: _id, ...fields } = c;
+      void _id;
+      await ref.set({ ...fields, updatedAt: FieldValue.serverTimestamp() });
+      return { ...fields, id: ref.id };
+    },
+    async deleteSupplier(orgId, id) {
+      const u = need();
+      const os = await orgs.doc(orgId).get();
+      const org = os.data() as OrgDoc | undefined;
+      if (!org || !EDIT_ROLES.includes(org.members[u.id]))
+        throw new UserError(NO_PERM);
+      await os.ref.collection("suppliers").doc(id).delete();
     },
   };
 }

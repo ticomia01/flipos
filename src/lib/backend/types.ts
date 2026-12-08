@@ -39,6 +39,14 @@ export const MODALITIES = {
 export type ModalityKey = keyof typeof MODALITIES;
 
 import type { QuickInput } from "@/engine/quick";
+import type { AvaliarData } from "@/modules/avaliar/diligence";
+import type { ObraData } from "@/modules/obra/model";
+import type { Supplier } from "@/modules/obra/suppliers";
+
+/** Módulos guardados por imóvel (properties/{id}/modules/{chave}). */
+export type ModuleData = { avaliar: AvaliarData; obra: ObraData };
+export type ModuleKey = keyof ModuleData;
+export type { Supplier };
 
 export type User = { id: string; email: string | null; name: string };
 export type Org = {
@@ -112,6 +120,21 @@ export interface Backend {
     s: { id?: string; name: string; input: QuickInput },
   ): Promise<Scenario>;
   deleteScenario(propId: string, id: string): Promise<void>;
+  /** Dados de um módulo do imóvel; o valor vazio do módulo se ainda não existe. */
+  getModule<K extends ModuleKey>(
+    propId: string,
+    key: K,
+  ): Promise<ModuleData[K]>;
+  /** Grava o módulo inteiro (já limpo pelo validate). */
+  saveModule<K extends ModuleKey>(
+    propId: string,
+    key: K,
+    data: ModuleData[K],
+  ): Promise<void>;
+  listSuppliers(orgId: string): Promise<Supplier[]>;
+  /** Cria (sem id) ou atualiza. Só quem edita na conta. */
+  saveSupplier(orgId: string, s: Partial<Supplier>): Promise<Supplier>;
+  deleteSupplier(orgId: string, id: string): Promise<void>;
 }
 
 /** Erro de domínio com mensagem já pronta para o usuário. */

@@ -10,8 +10,12 @@ export function MoneyInput({
   decimals = 2,
   placeholder,
   disabled,
+  ariaLabel,
+  className,
 }: {
-  id: string;
+  id?: string;
+  ariaLabel?: string;
+  className?: string;
   value: number | null;
   onChange: (v: number | null) => void;
   decimals?: number;
@@ -23,6 +27,8 @@ export function MoneyInput({
   return (
     <input
       id={id}
+      aria-label={ariaLabel}
+      className={className}
       inputMode="decimal"
       value={editing ?? show(value)}
       placeholder={placeholder}
